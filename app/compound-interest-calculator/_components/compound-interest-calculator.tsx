@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { formatCurrency } from "@/lib/mortgage";
 import {
@@ -13,6 +14,14 @@ import {
 } from "@/lib/compound-interest";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
 import {
   Card,
   CardContent,
@@ -46,6 +55,24 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+
+const compactCurrencyFormatter = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 0,
+});
+
+const chartConfig = {
+  cumulativeContributions: {
+    label: "Contributions",
+    color: "var(--chart-1)",
+  },
+  cumulativeInterest: {
+    label: "Interest earned",
+    color: "var(--chart-2)",
+  },
+} satisfies ChartConfig;
 
 const defaultValues: {
   initialAmount: string;
@@ -360,6 +387,92 @@ export function CompoundInterestCalculator() {
               </CardContent>
               <CardFooter>
                 <Badge variant="outline">Updates as you type</Badge>
+              </CardFooter>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Growth chart</CardTitle>
+                <CardDescription>
+                  Cumulative contributions and interest earned over the term.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ChartContainer
+                  config={chartConfig}
+                  className="h-[280px] w-full"
+                >
+                  <AreaChart accessibilityLayer data={result.schedule}>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                      dataKey="year"
+                      tickLine={false}
+                      tickMargin={10}
+                      axisLine={false}
+                      tickFormatter={(value: number) => `Yr ${value}`}
+                    />
+                    <YAxis
+                      tickLine={false}
+                      axisLine={false}
+                      tickMargin={8}
+                      width={64}
+                      tickFormatter={(value: number) =>
+                        compactCurrencyFormatter.format(value)
+                      }
+                    />
+                    <ChartTooltip
+                      content={
+                        <ChartTooltipContent
+                          labelFormatter={(value) => `Year ${value}`}
+                          formatter={(value, name) => (
+                            <div className="flex w-full items-center justify-between gap-4">
+                              <div className="flex items-center gap-1.5">
+                                <div
+                                  className="size-2.5 shrink-0 rounded-[2px]"
+                                  style={{
+                                    backgroundColor: `var(--color-${String(name)})`,
+                                  }}
+                                />
+                                <span className="text-muted-foreground">
+                                  {chartConfig[
+                                    String(name) as keyof typeof chartConfig
+                                  ]?.label ?? name}
+                                </span>
+                              </div>
+                              <span className="font-mono font-medium text-foreground tabular-nums">
+                                {typeof value === "number"
+                                  ? formatCurrency(value)
+                                  : String(value)}
+                              </span>
+                            </div>
+                          )}
+                        />
+                      }
+                    />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Area
+                      dataKey="cumulativeContributions"
+                      type="monotone"
+                      stackId="growth"
+                      stroke="var(--color-cumulativeContributions)"
+                      fill="var(--color-cumulativeContributions)"
+                      fillOpacity={0.85}
+                    />
+                    <Area
+                      dataKey="cumulativeInterest"
+                      type="monotone"
+                      stackId="growth"
+                      stroke="var(--color-cumulativeInterest)"
+                      fill="var(--color-cumulativeInterest)"
+                      fillOpacity={0.85}
+                    />
+                  </AreaChart>
+                </ChartContainer>
+              </CardContent>
+              <CardFooter>
+                <Badge variant="secondary">
+                  Stacked to your ending balance
+                </Badge>
               </CardFooter>
             </Card>
 

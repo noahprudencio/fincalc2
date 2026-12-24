@@ -14,6 +14,8 @@ export type CompoundYear = {
   contributions: number;
   interest: number;
   endingBalance: number;
+  cumulativeContributions: number;
+  cumulativeInterest: number;
 };
 
 export type CompoundInterestResult = {
@@ -116,6 +118,8 @@ export function calculateCompoundInterest(
       contributions: yearlyContributions,
       interest: yearlyInterest,
       endingBalance: balance,
+      cumulativeContributions: totalContributions,
+      cumulativeInterest: totalInterest,
     });
   }
 
